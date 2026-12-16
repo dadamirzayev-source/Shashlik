@@ -52,7 +52,7 @@ echo "Если у вас есть домен, направленный на эт
 read -rp "Домен (например topspin.mysite.uz), Enter — без домена: " DOMAIN
 
 # свободный порт: если нужный занят другой программой, берём следующий
-port_busy() { ss -ltnH "( sport = :$1 )" 2>/dev/null | grep -q . ; }
+port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 free_port() {
   local p=$1
   systemctl stop topspin 2>/dev/null || true
