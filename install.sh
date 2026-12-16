@@ -33,10 +33,17 @@ chown -R topspin:topspin "$DIR/data"
 chmod 700 "$DIR/data"
 
 # 3. Администратор
-MAKE_ADMIN=y
-if [ -f "$DIR/data/db.json" ]; then
-  read -rp "База уже есть. Создать администратора или сбросить его пароль? (y/N): " MAKE_ADMIN
-fi
+# повторный запуск — это обновление: ничего не спрашиваем.
+# сбросить пароль администратора:  bash install.sh --admin
+# сменить домен:                    bash install.sh --domain
+CONF="$DIR/data/install.conf"
+ASK_ADMIN=0; ASK_DOMAIN=0
+for a in "$@"; do
+  if [ "$a" = "--admin" ]; then ASK_ADMIN=1; fi
+  if [ "$a" = "--domain" ]; then ASK_DOMAIN=1; fi
+done
+MAKE_ADMIN=n
+if [ ! -f "$DIR/data/db.json" ] || [ "$ASK_ADMIN" = 1 ]; then MAKE_ADMIN=y; fi
 if [[ "$MAKE_ADMIN" =~ ^[YyДд] ]]; then
   systemctl stop topspin 2>/dev/null || true
   while :; do
@@ -47,9 +54,20 @@ if [[ "$MAKE_ADMIN" =~ ^[YyДд] ]]; then
 fi
 
 # 4. Адрес: свой домен с HTTPS (рекомендуется) или просто IP
-echo
-echo "Если у вас есть домен, направленный на этот сервер (A-запись), введите его — будет HTTPS."
-read -rp "Домен (например topspin.mysite.uz), Enter — без домена: " DOMAIN
+# старая установка без настроек: домен берём из Caddy, если он там есть
+if [ ! -f "$CONF" ] && [ -f "$DIR/data/db.json" ] && [ "$ASK_DOMAIN" = 0 ]; then
+  OLD="$(grep -A1 -s '^# topspin' /etc/caddy/Caddyfile | tail -n1 | awk '{print $1}')" || OLD=""
+  echo "DOMAIN=$OLD" > "$CONF"; chown topspin:topspin "$CONF" 2>/dev/null || true
+fi
+if [ -f "$CONF" ] && [ "$ASK_DOMAIN" = 0 ]; then
+  DOMAIN="$(grep -s '^DOMAIN=' "$CONF" | cut -d= -f2-)" || DOMAIN=""
+else
+  echo
+  echo "Если у вас есть домен, направленный на этот сервер (A-запись), введите его — будет HTTPS."
+  read -rp "Домен (например topspin.mysite.uz), Enter — без домена: " DOMAIN
+  echo "DOMAIN=$DOMAIN" > "$CONF"
+  chown topspin:topspin "$CONF" 2>/dev/null || true
+fi
 
 # свободный порт: если нужный занят другой программой, берём следующий
 port_busy() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }

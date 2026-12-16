@@ -16,6 +16,11 @@ git clone https://github.com/dadamirzayev-source/shashlik && cd shashlik && sudo
 cd ~/shashlik && git pull && sudo bash install.sh
 ```
 
+Обновление ничего не спрашивает. Сбросить пароль администратора: `sudo bash install.sh --admin`, сменить домен: `sudo bash install.sh --domain`.
+
+```
+```
+
 Заказы и настройки при обновлении сохраняются. Они лежат в `/opt/topspin/data`, там же ежедневные резервные копии за 30 дней.
 
 ## Полезное
