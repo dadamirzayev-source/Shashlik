@@ -10,7 +10,7 @@ const HOST = process.env.HOST || '127.0.0.1';
 const DATA = process.env.TOPSPIN_DATA || path.join(__dirname, 'data');
 const FILE = path.join(DATA, 'db.json');
 const PUB = path.join(__dirname, 'public');
-const SESSION_DAYS = 60;
+const SESSION_DAYS = 365; // вход запоминается на год и продлевается при каждом использовании
 
 fs.mkdirSync(DATA, { recursive: true, mode: 0o700 });
 
@@ -142,12 +142,18 @@ async function api(req, res, u) {
     const token = crypto.randomBytes(32).toString('hex');
     db.sessions[token] = { login, exp: now + SESSION_DAYS * 864e5 };
     save(false);
-    const cookie = 'ts=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + SESSION_DAYS * 86400 + (isHttps(req) ? '; Secure' : '');
+    const cookie = 'ts=' + token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + (isHttps(req) ? '; Secure' : '');
     return send(res, 200, { state: state({ login, name: user.name, role: user.role }) }, { 'Set-Cookie': cookie });
   }
 
   const me = authUser(req);
   if (!me) return send(res, 401, { error: 'Войдите в приложение' });
+  // продлеваем вход, пока приложением пользуются (не чаще раза в сутки)
+  const tok = cookies(req).ts, ses = db.sessions[tok];
+  if (ses && ses.exp - Date.now() < (SESSION_DAYS - 1) * 864e5 && !(p === '/api/logout')) {
+    ses.exp = Date.now() + SESSION_DAYS * 864e5; save(false);
+    res.setHeader('Set-Cookie', 'ts=' + tok + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + (isHttps(req) ? '; Secure' : ''));
+  }
   const admin = me.role === 'admin';
   const ok = () => send(res, 200, { state: state(me) });
 
