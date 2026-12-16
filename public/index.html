@@ -98,6 +98,8 @@ nav a[aria-current=page]{color:#fff;border-color:var(--em)}
 .q span{font-size:13px;font-weight:400;color:var(--mut);margin-left:3px}
 .st{grid-area:st;color:var(--em);display:grid;place-items:center}
 .dn .st{color:var(--ok)}
+.spin{animation:spin 2.4s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
 .sm{grid-area:sm;font-weight:500;white-space:nowrap;font-size:15px;text-align:right}
 .gv{grid-area:gv;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
 button.gv{background:var(--ok);color:#fff}
@@ -209,7 +211,7 @@ const p2=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const ruDate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})};
 const IC={
- fire:'<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-label="Готовится"><path d="M12 2c1 3.5 5 5.5 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>',
+ fire:'<svg class="spin" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Готовится"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5V9h-5.5"/></svg>',
  ok:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Выдан"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',
  give:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>'
 };
