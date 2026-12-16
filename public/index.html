@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Topspin</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Topspin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#211812">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15100d);--ink:light-dark(#1e1611,#f7eee7);--mut:light-dark(#7a685d,#ab998c);--card:light-dark(#f6f1ed,#211913);--line:light-dark(#e9dfd7,#372b22);--em:#e4561b;--emk:light-dark(#fff0e8,#33190d);--ok:light-dark(#1b8748,#4fc683);--bad:light-dark(#c62828,#ff7a6e);--coal:#211812}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#1e1611;--mut:#7a685d;--card:#f6f1ed;--line:#e9dfd7;--emk:#fff0e8;--ok:#1b8748;--bad:#c62828}@media(prefers-color-scheme:dark){:root{--bg:#15100d;--ink:#f7eee7;--mut:#ab998c;--card:#211913;--line:#372b22;--emk:#33190d;--ok:#4fc683;--bad:#ff7a6e}}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+h2{font-size:19px;font-weight:700;margin:26px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 span{font-weight:500;color:var(--mut);font-size:15px}
+main{max-width:720px;margin:0 auto;padding:0 16px calc(100px + env(safe-area-inset-bottom))}
+input[type=text],input[type=password],input[type=date],input[inputmode],select{display:block;width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);margin-top:10px}
+.primary{width:100%;margin-top:12px;background:var(--em);color:#fff;font-weight:700;font-size:18px;min-height:56px;border-radius:14px}
+.primary:disabled{opacity:.4}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:500}
+.del{color:var(--bad)}
+.empty{color:var(--mut);padding:14px 4px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-top:16px}
+.card h2{margin-top:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--coal);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 0;position:sticky;top:0;z-index:5}
+.top{max-width:720px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:26px;margin:0;line-height:1.05;display:flex;gap:10px;align-items:center}
+h1 img{width:34px;height:34px;border-radius:9px;flex:none}
+.who{color:#d8c4b5;font-size:13px;text-align:right;line-height:1.3}
+.who button{color:#ffb38f;font-weight:500;min-height:32px}
+nav{max-width:720px;margin:10px auto 0;display:flex}
+nav a{flex:1;text-align:center;padding:12px 2px;color:#cbb6a6;text-decoration:none;font-weight:500;border-bottom:3px solid transparent;font-size:15px}
+nav a[aria-current=page]{color:#fff;border-color:var(--em)}
+</style>
+<header>
+  <div class="top">
+    <h1><img src="/icon-180.png" alt="">Topspin</h1>
+    <div class="who" id="who" hidden><span id="whoName"></span><br><button id="logout">Выйти</button></div>
+  </div>
+  <nav id="nav" hidden>
+    <a href="#orders" data-v="orders">Заказы</a>
+    <a href="#report" data-v="report">Отчёт</a>
+    <a href="#prices" data-v="prices" data-admin>Цены</a>
+    <a href="#people" data-v="people" data-admin>Работники</a>
+  </nav>
+</header>
+
+<main>
+
+<section id="v-login" hidden>
+  <form class="card" id="lform" style="max-width:420px;margin:40px auto 0">
+    <h2>Вход</h2>
+    <input type="text" id="llogin" placeholder="Логин" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <input type="password" id="lpass" placeholder="Пароль" autocomplete="current-password" required>
+    <button class="primary" id="lbtn">Войти</button>
+    <p class="empty" id="lerr" role="alert"></p>
+  </form>
+</section>
+
+<p id="v-wait" class="empty" style="text-align:center;margin-top:40px">Загрузка…</p>
+
+<style>
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
+.pick{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;min-height:62px}
+.pick b{display:block;font-weight:500;overflow-wrap:anywhere}
+.pick small{color:var(--mut);font-size:14px}
+.pick[aria-pressed=true]{border-color:var(--em);background:var(--emk)}
+.qtyrow{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.step{width:56px;height:56px;border-radius:14px;background:var(--bg);border:2px solid var(--line);font-size:28px;font-weight:500;line-height:1}
+#qty{font-size:38px;font-weight:700;min-width:64px;text-align:center}
+.quick{display:flex;gap:6px;margin-left:auto}
+.quick button{min-width:46px;height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:500}
+.ord{display:grid;grid-template-columns:minmax(0,1fr) auto 28px auto auto;grid-template-areas:"nm q st sm gv";align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--emk);margin-bottom:8px}
+.ord.dn{background:var(--card)}
+.nm{grid-area:nm;cursor:pointer}
+.nm b{display:block;font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.nm small{display:block;color:var(--mut);font-size:13px;overflow-wrap:anywhere}
+.nm small em{font-style:normal;color:var(--ink)}
+.q{grid-area:q;font-size:24px;font-weight:700;white-space:nowrap;text-align:right}
+.q span{font-size:13px;font-weight:400;color:var(--mut);margin-left:3px}
+.st{grid-area:st;color:var(--em);display:grid;place-items:center}
+.dn .st{color:var(--ok)}
+.sm{grid-area:sm;font-weight:500;white-space:nowrap;font-size:15px;text-align:right}
+.gv{grid-area:gv;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
+button.gv{background:var(--ok);color:#fff}
+.more{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){.ord{grid-template-columns:minmax(0,1fr) auto 26px auto;grid-template-areas:"nm q st gv" "nm sm st gv";row-gap:0}.sm{font-size:13px;color:var(--mut)}}
+</style>
+<section id="v-orders" hidden>
+  <div class="card">
+    <h2>Новый заказ</h2>
+    <div id="picks" class="picks"></div>
+    <div class="qtyrow">
+      <button class="step" id="minus" aria-label="Меньше">−</button>
+      <output id="qty" aria-live="polite">1</output>
+      <button class="step" id="plus" aria-label="Больше">+</button>
+      <div class="quick" id="quick"><button>1</button><button>2</button><button>5</button><button>10</button></div>
+    </div>
+    <input type="text" id="comment" placeholder="Комментарий: без лука, с собой…" autocomplete="off" enterkeyhint="done" maxlength="200">
+    <button class="primary" id="add" disabled>Добавить</button>
+  </div>
+  <h2>Готовится <span id="nAct"></span></h2>
+  <ul id="active"></ul>
+  <h2>Выдано сегодня <span id="nDone"></span></h2>
+  <ul id="done"></ul>
+</section>
+
+<style>
+.rhead{display:flex;gap:10px;align-items:end;margin-top:16px}
+.rhead label{flex:1;font-weight:500;font-size:14px;color:var(--mut)}
+.total{background:var(--em);color:#fff;border-radius:18px;padding:18px;margin-top:14px}
+.total small{font-size:15px;opacity:.9}
+.total b{font-size:42px;line-height:1.05;display:block;margin:4px 0 10px;overflow-wrap:anywhere}
+.tri{display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
+.tri strong{font-size:20px;display:block}
+.rrow{padding:12px 0;border-bottom:1px solid var(--line)}
+.rrow .l{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.rrow .l b{font-weight:500}
+.rrow .l span{white-space:nowrap;color:var(--mut)}
+.rrow .l strong{white-space:nowrap}
+.bar{height:8px;background:var(--line);border-radius:4px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--em);border-radius:4px}
+#still{color:var(--mut);margin-top:12px;font-size:15px}
+</style>
+<section id="v-report" hidden>
+  <div class="rhead">
+    <label>Дата<input type="date" id="rdate"></label>
+    <button class="ghost" id="copy">Копировать</button>
+  </div>
+  <div class="total">
+    <small id="rtitle">Выручка за сегодня</small>
+    <b id="rsum">0 сум</b>
+    <div class="tri"><div><strong id="rqty">0</strong>шампуров</div><div><strong id="rcnt">0</strong>заказов</div><div><strong id="ravg">0</strong>средний чек</div></div>
+  </div>
+  <h2>По видам шашлыка</h2>
+  <div id="rlist"></div>
+  <p id="still"></p>
+</section>
+
+<style>
+.row2{display:flex;gap:8px}
+.row2 .primary{flex:1}
+.row2 .ghost{margin-top:12px;min-height:56px}
+.tp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.tp b{font-weight:500;font-size:17px;overflow-wrap:anywhere}
+.tp span{color:var(--mut);overflow-wrap:anywhere}
+.tp .acts{grid-column:2;grid-row:1/3;display:flex;gap:6px}
+.hint{color:var(--mut);font-size:14px;margin:8px 0 0}
+</style>
+<section id="v-prices" hidden>
+  <form class="card" id="pform">
+    <h2 id="ptitle">Новый вид шашлыка</h2>
+    <input type="text" id="pname" placeholder="Название, например «Баранина»" autocomplete="off" maxlength="60" required>
+    <input id="pprice" inputmode="numeric" placeholder="Цена за 1 шампур, сум" autocomplete="off" required>
+    <div class="row2"><button class="primary" id="psave">Добавить</button><button type="button" class="ghost" id="pcancel" hidden>Отмена</button></div>
+  </form>
+  <h2>Виды и цены</h2>
+  <ul id="tlist"></ul>
+</section>
+
+<section id="v-people" hidden>
+  <form class="card" id="uform">
+    <h2 id="utitle">Новый работник</h2>
+    <input type="text" id="uname" placeholder="Имя, например «Азиз»" autocomplete="off" maxlength="60" required>
+    <input type="text" id="ulogin" placeholder="Логин латиницей, например aziz" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <input type="text" id="upass" placeholder="Пароль, минимум 6 символов" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+    <select id="urole"><option value="worker">Шашлычник: заказы и отчёт</option><option value="admin">Администратор: всё, включая цены и работников</option></select>
+    <div class="row2"><button class="primary" id="usave">Добавить</button><button type="button" class="ghost" id="ucancel" hidden>Отмена</button></div>
+    <p class="hint" id="uhint">Сообщите работнику логин и пароль — войти смогут только те, кто есть в этом списке.</p>
+  </form>
+  <h2>Кто может входить</h2>
+  <ul id="ulist"></ul>
+</section>
+
+</main>
+
+<style>
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--coal);color:#fff;border-radius:14px;padding:6px 8px 6px 16px;min-height:52px;display:flex;align-items:center;gap:12px;transform:translateY(160%);transition:transform .2s;z-index:9}
+#toast.on{transform:none}
+#toast button{color:#ffb38f;font-weight:700;min-height:44px;padding:0 10px;margin-left:auto}
+</style>
+<div id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>Отменить</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=n=>Math.round(+n||0).toLocaleString('ru-RU');
+const money=n=>num(n)+' сум';
+const p2=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const ruDate=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'})};
+const IC={
+ fire:'<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-label="Готовится"><path d="M12 2c1 3.5 5 5.5 5 10.5A5 5 0 0 1 7 12.5c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>',
+ ok:'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Выдан"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>',
+ give:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>'
+};
+
+/* ---- связь с сервером ---- */
+let S=null; // {v,today,me,types,active,done}
+async function call(method,url,body){
+ const o={method,headers:{}};
+ if(method!=='GET'){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body||{})}
+ let r;
+ try{r=await fetch(url,o)}catch(e){toast('Нет связи с сервером');throw e}
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401&&url!=='/api/login'){S=null;show();throw new Error('auth')}
+ if(!r.ok){const e=new Error(j.error||'Ошибка');e.shown=url!=='/api/login';if(e.shown)toast(e.message);throw e}
+ if(j.state)setState(j.state);
+ return j;
+}
+function setState(st){
+ const first=!S;S=st;
+ if($('#rdate').max!==S.today){$('#rdate').max=S.today;if(!rdate||first)rdate=S.today;$('#rdate').value=rdate}
+ if(first)show();else render();
+}
+async function poll(){
+ if(!S||document.hidden)return;
+ try{const j=await call('GET','/api/state?v='+S.v+'&day='+S.today);if(!j.same&&!j.state)return}catch(e){}
+}
+setInterval(poll,3000);
+document.addEventListener('visibilitychange',poll);
+
+/* ---- вход ---- */
+$('#lform').onsubmit=async e=>{
+ e.preventDefault();$('#lerr').textContent='';$('#lbtn').disabled=true;
+ try{await call('POST','/api/login',{login:$('#llogin').value,password:$('#lpass').value});$('#lpass').value='';location.hash='#orders';route()}
+ catch(err){$('#lerr').textContent=err.message==='auth'?'':err.message||'Ошибка входа'}
+ $('#lbtn').disabled=false;
+};
+$('#logout').onclick=async()=>{try{await call('POST','/api/logout')}catch(e){}S=null;show()};
+
+/* ---- вкладки ---- */
+const views=['orders','report','prices','people'];
+function isAdmin(){return S&&S.me&&S.me.role==='admin'}
+function show(){
+ $('#v-wait').hidden=true;
+ const inn=!!S;
+ $('#v-login').hidden=inn;$('#nav').hidden=!inn;$('#who').hidden=!inn;
+ if(!inn){views.forEach(x=>$('#v-'+x).hidden=true);return}
+ $('#whoName').textContent=S.me.name;
+ document.querySelectorAll('[data-admin]').forEach(a=>a.hidden=!isAdmin());
+ route();
+}
+function route(){
+ if(!S)return;
+ let v=location.hash.slice(1);
+ if(!views.includes(v)||(['prices','people'].includes(v)&&!isAdmin()))v='orders';
+ views.forEach(x=>{$('#v-'+x).hidden=x!==v});
+ document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ if(v==='report')loadReport();
+ if(v==='people')loadUsers();
+ render();
+}
+addEventListener('hashchange',()=>{route();window.scrollTo(0,0)});
+
+/* ---- новый заказ ---- */
+let sel=null,qty=1,openId=null,confirmId=null,busy=false;
+const typeList=()=>(S?S.types:[]).slice().sort((a,b)=>(a.created||0)-(b.created||0)||String(a.name).localeCompare(b.name));
+const typeById=id=>S&&S.types.find(t=>t.id===id);
+function setQty(n){qty=Math.max(1,Math.min(999,n));$('#qty').textContent=qty;updAdd()}
+function updAdd(){
+ const t=sel&&typeById(sel);
+ $('#add').disabled=!t||busy;
+ $('#add').textContent=t?'Добавить · '+money(t.price*qty):'Выберите вид шашлыка';
+}
+$('#minus').onclick=()=>setQty(qty-1);
+$('#plus').onclick=()=>setQty(qty+1);
+$('#quick').onclick=e=>{const b=e.target.closest('button');if(b)setQty(+b.textContent)};
+$('#picks').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;sel=b.dataset.t;renderPicks()};
+$('#comment').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#comment').blur()}};
+$('#add').onclick=async()=>{
+ const t=typeById(sel);if(!t||busy)return;
+ busy=true;updAdd();
+ try{
+  const j=await call('POST','/api/orders',{typeId:sel,qty,comment:$('#comment').value.trim()});
+  toast('Добавлено: '+t.name+' × '+qty,()=>call('DELETE','/api/orders/'+j.id).catch(()=>{}));
+  $('#comment').value='';setQty(1);
+ }catch(e){}
+ busy=false;updAdd();
+};
+function renderPicks(){
+ const l=typeList();
+ if(sel&&!typeById(sel))sel=null;
+ if(!sel&&l.length===1)sel=l[0].id;
+ $('#picks').innerHTML=l.length?l.map(t=>`<button class="pick" data-t="${esc(t.id)}" aria-pressed="${t.id===sel}"><b>${esc(t.name)}</b><small>${money(t.price)}</small></button>`).join('')
+  :'<p class="empty">'+(isAdmin()?'Сначала добавьте виды шашлыка и цены во вкладке <a href="#prices">«Цены»</a>.':'Администратор ещё не добавил виды шашлыка.')+'</p>';
+ updAdd();
+}
+
+/* ---- список заказов ---- */
+function row(o){
+ const dn=o.status==='done',open=openId===o.id;
+ return `<li class="ord${dn?' dn':''}" data-id="${esc(o.id)}">
+  <div class="nm" data-a="open"><b>${esc(o.name)}</b><small>${dn?'выдан '+hm(o.issued):'принят '+hm(o.created)}${o.comment?' · <em>'+esc(o.comment)+'</em>':''}</small></div>
+  <div class="q">${num(o.qty)}<span>шт</span></div>
+  <div class="st">${dn?IC.ok:IC.fire}</div>
+  <div class="sm">${money(o.price*o.qty)}</div>
+  ${dn?'<span class="gv"></span>':`<button class="gv" data-a="give" aria-label="Выдан">${IC.give}</button>`}
+  ${open?`<div class="more">${dn?'<button class="ghost" data-a="back">Вернуть в готовку</button>':''}<button class="ghost del" data-a="del">${confirmId===o.id?'Точно удалить?':'Удалить заказ'}</button><button class="ghost" data-a="open">Закрыть</button></div>`:''}
+ </li>`;
+}
+function renderOrders(){
+ const act=S.active.slice().sort((a,b)=>a.created-b.created);
+ const dn=S.done.slice().sort((a,b)=>b.issued-a.issued);
+ const q=a=>a.reduce((s,o)=>s+(+o.qty||0),0),m=a=>a.reduce((s,o)=>s+o.price*o.qty,0);
+ $('#nAct').textContent=act.length?act.length+' зак. · '+q(act)+' шт':'';
+ $('#nDone').textContent=dn.length?q(dn)+' шт · '+money(m(dn)):'';
+ $('#active').innerHTML=act.length?act.map(row).join(''):'<li class="empty">Нет заказов в готовке</li>';
+ $('#done').innerHTML=dn.length?dn.map(row).join(''):'<li class="empty">Пока ничего не выдано</li>';
+}
+async function onList(e){
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const id=b.closest('[data-id]').dataset.id,o=S.active.concat(S.done).find(x=>x.id===id);if(!o)return;
+ const a=b.dataset.a;
+ if(a==='open'){openId=openId===id?null:id;confirmId=null;renderOrders();return}
+ try{
+  if(a==='give'){b.disabled=true;await call('POST','/api/orders/'+id+'/give');toast('Выдано: '+o.name+' × '+o.qty,()=>call('POST','/api/orders/'+id+'/back').catch(()=>{}))}
+  if(a==='back'){openId=null;await call('POST','/api/orders/'+id+'/back')}
+  if(a==='del'){
+   if(confirmId!==id){confirmId=id;renderOrders();return}
+   openId=confirmId=null;await call('DELETE','/api/orders/'+id);toast('Заказ удалён');
+  }
+ }catch(err){b.disabled=false}
+}
+$('#active').onclick=onList;$('#done').onclick=onList;
+
+/* ---- отчёт ---- */
+let rdate='',rtext='',R=null;
+$('#rdate').onchange=()=>{rdate=$('#rdate').value||S.today;loadReport()};
+async function loadReport(){
+ R=null;
+ if(rdate&&rdate!==S.today){
+  const d=rdate;renderReport();
+  try{const j=await call('GET','/api/report?day='+d);if(d===rdate){R=j.orders;renderReport()}}catch(e){}
+ }else renderReport();
+}
+function renderReport(){
+ if(!rdate)rdate=S.today;
+ const isT=rdate===S.today,src=isT?S.done:R;
+ $('#rtitle').textContent='Выручка за '+(isT?'сегодня':ruDate(rdate));
+ if(!src){$('#rlist').innerHTML='<p class="empty">Загрузка…</p>';return}
+ const g={};
+ src.forEach(o=>{const k=o.name;(g[k]||(g[k]={name:k,qty:0,sum:0})).qty+=+o.qty;g[k].sum+=o.price*o.qty});
+ const rows=Object.values(g).sort((a,b)=>b.sum-a.sum);
+ const sum=rows.reduce((s,r)=>s+r.sum,0),qn=rows.reduce((s,r)=>s+r.qty,0),max=Math.max(1,...rows.map(r=>r.sum));
+ $('#rsum').textContent=money(sum);$('#rqty').textContent=num(qn);$('#rcnt').textContent=src.length;$('#ravg').textContent=money(src.length?sum/src.length:0);
+ $('#rlist').innerHTML=rows.length?rows.map(r=>`<div class="rrow"><div class="l"><b>${esc(r.name)}</b><span>${num(r.qty)} шт</span><strong>${money(r.sum)}</strong></div><div class="bar"><i style="width:${(r.sum/max*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="empty">За этот день выданных заказов нет.</p>';
+ const act=S.active;
+ $('#still').textContent=isT&&act.length?'Ещё готовится: '+act.length+' зак. на '+money(act.reduce((s,o)=>s+o.price*o.qty,0))+' — в отчёт попадут после выдачи.':'';
+ rtext='Topspin — отчёт за '+ruDate(rdate)+'\n'+rows.map(r=>r.name+' — '+num(r.qty)+' шт — '+money(r.sum)).join('\n')+'\nИтого: '+num(qn)+' шт, '+src.length+' заказов, '+money(sum);
+}
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(rtext);toast('Отчёт скопирован')}catch(e){toast('Не удалось скопировать')}};
+
+/* ---- цены ---- */
+let editId=null,confirmT=null;
+function resetP(){editId=null;$('#pform').reset();$('#ptitle').textContent='Новый вид шашлыка';$('#psave').textContent='Добавить';$('#pcancel').hidden=true}
+$('#pcancel').onclick=resetP;
+$('#pprice').oninput=e=>{const v=e.target.value.replace(/\D/g,'').slice(0,9);e.target.value=v?(+v).toLocaleString('ru-RU'):''};
+$('#pform').onsubmit=async e=>{
+ e.preventDefault();
+ const name=$('#pname').value.trim(),price=+$('#pprice').value.replace(/\D/g,'');
+ if(!name||!price){toast('Укажите название и цену');return}
+ try{await call('POST','/api/types',{id:editId,name,price});toast(editId?'Сохранено':'Добавлено: '+name);resetP()}catch(e){}
+};
+$('#tlist').onclick=async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const id=b.closest('[data-id]').dataset.id,t=typeById(id);if(!t)return;
+ if(b.dataset.a==='edit'){editId=id;$('#pname').value=t.name;$('#pprice').value=(+t.price).toLocaleString('ru-RU');$('#ptitle').textContent='Изменить: '+t.name;$('#psave').textContent='Сохранить';$('#pcancel').hidden=false;window.scrollTo(0,0);$('#pname').focus()}
+ if(b.dataset.a==='del'){if(confirmT!==id){confirmT=id;renderTypes();return}confirmT=null;try{await call('DELETE','/api/types/'+id);toast('Удалено: '+t.name)}catch(e){}}
+};
+function renderTypes(){
+ const l=typeList();
+ $('#tlist').innerHTML=l.length?l.map(t=>`<li class="tp" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span>${money(t.price)} за шампур</span><div class="acts"><button class="ghost" data-a="edit">Изменить</button><button class="ghost del" data-a="del">${confirmT===t.id?'Точно?':'Удалить'}</button></div></li>`).join(''):'<li class="empty">Пока пусто. Добавьте первый вид шашлыка выше.</li>';
+}
+
+/* ---- работники ---- */
+let users=[],editU=null,confirmU=null;
+async function loadUsers(){try{users=(await call('GET','/api/users')).users;renderUsers()}catch(e){}}
+function resetU(){editU=null;$('#uform').reset();$('#ulogin').disabled=false;$('#utitle').textContent='Новый работник';$('#usave').textContent='Добавить';$('#ucancel').hidden=true;$('#upass').placeholder='Пароль, минимум 6 символов'}
+$('#ucancel').onclick=resetU;
+$('#uform').onsubmit=async e=>{
+ e.preventDefault();
+ const body={name:$('#uname').value.trim(),login:editU||$('#ulogin').value.trim().toLowerCase(),password:$('#upass').value,role:$('#urole').value};
+ if(!editU&&body.password.length<6){toast('Пароль — минимум 6 символов');return}
+ try{await call('POST','/api/users',body);toast(editU?'Сохранено':'Добавлен: '+body.name);resetU();loadUsers()}catch(e){}
+};
+$('#ulist').onclick=async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const login=b.closest('[data-id]').dataset.id,u=users.find(x=>x.login===login);if(!u)return;
+ if(b.dataset.a==='edit'){editU=login;$('#uname').value=u.name;$('#ulogin').value=login;$('#ulogin').disabled=true;$('#upass').value='';$('#upass').placeholder='Новый пароль (пусто — не менять)';$('#urole').value=u.role;$('#utitle').textContent='Изменить: '+u.name;$('#usave').textContent='Сохранить';$('#ucancel').hidden=false;window.scrollTo(0,0)}
+ if(b.dataset.a==='del'){if(confirmU!==login){confirmU=login;renderUsers();return}confirmU=null;try{await call('DELETE','/api/users/'+encodeURIComponent(login));toast('Доступ закрыт: '+u.name);loadUsers()}catch(e){}}
+};
+function renderUsers(){
+ $('#ulist').innerHTML=users.map(u=>`<li class="tp" data-id="${esc(u.login)}"><b>${esc(u.name)}</b><span>${esc(u.login)} · ${u.role==='admin'?'администратор':'шашлычник'}</span><div class="acts"><button class="ghost" data-a="edit">Изменить</button>${u.login===S.me.login?'':`<button class="ghost del" data-a="del">${confirmU===u.login?'Точно?':'Удалить'}</button>`}</div></li>`).join('');
+}
+
+/* ---- общее ---- */
+let tt=null,undoFn=null;
+function toast(msg,undo){
+ $('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;
+ $('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),undo?5000:2500);
+}
+$('#tundo').onclick=()=>{if(undoFn)undoFn();undoFn=null;$('#toast').classList.remove('on')};
+function render(){
+ if(!S)return;
+ renderPicks();renderOrders();
+ if(isAdmin())renderTypes();
+ if(!$('#v-report').hidden)renderReport();
+}
+
+(async()=>{
+ try{await call('GET','/api/state')}catch(e){if(e.message!=='auth'){$('#v-wait').textContent='Сервер недоступен. Обновите страницу позже.'}}
+})();
+}
+</script>
+</body>
+</html>
