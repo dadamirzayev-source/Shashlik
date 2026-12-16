@@ -78,10 +78,11 @@ nav a[aria-current=page]{color:#fff;border-color:var(--em)}
 <p id="v-wait" class="empty" style="text-align:center;margin-top:40px">Загрузка…</p>
 
 <style>
-.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px}
-.pick{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:7px 10px;text-align:left;min-height:50px;line-height:1.25}
-.pick b{display:block;font-weight:500;overflow-wrap:anywhere}
-.pick small{color:var(--mut);font-size:14px}
+.picks{display:grid;gap:6px}
+.pick{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:6px 14px;min-height:48px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;line-height:1.25}
+.pick b{font-weight:500;overflow-wrap:anywhere}
+.pick small{color:var(--mut);font-size:15px;white-space:nowrap}
+.pick[aria-pressed=true] small{color:var(--ink)}
 .pick[aria-pressed=true]{border-color:var(--em);background:var(--emk)}
 .qtyrow{display:flex;align-items:center;gap:6px;margin-top:10px}
 .step{width:46px;height:46px;flex:none;border-radius:12px;background:var(--bg);border:2px solid var(--line);font-size:28px;font-weight:500;line-height:1}
