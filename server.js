@@ -21,6 +21,12 @@ try {
   if (e.code !== 'ENOENT') { console.error('Не удалось прочитать', FILE, e.message); process.exit(1); }
 }
 
+// главный администратор (owner): только он управляет работниками
+if (Object.keys(db.users).length && !Object.values(db.users).some(u => u.owner)) {
+  const first = db.users.admin ? 'admin' : Object.keys(db.users).find(l => db.users[l].role === 'admin');
+  if (first) db.users[first].owner = true;
+}
+
 const p2 = n => String(n).padStart(2, '0');
 const dayKey = (d = new Date()) => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
 
@@ -61,7 +67,7 @@ if (process.argv[2] === 'adduser') {
   const pass = process.env.TOPSPIN_PASS || '';
   if (!validLogin(login)) { console.error('Логин: 2–32 символа, латинские буквы, цифры, . _ -'); process.exit(1); }
   if (pass.length < 6) { console.error('Пароль должен быть не короче 6 символов'); process.exit(1); }
-  db.users[login] = { name, role, ...hashPass(pass) };
+  db.users[login] = { name, role, ...hashPass(pass), ...(role === 'admin' ? { owner: true } : {}) };
   for (const [t, s] of Object.entries(db.sessions)) if (s.login === login) delete db.sessions[t];
   save();
   console.log('Пользователь «' + login + '» сохранён, роль: ' + (role === 'admin' ? 'администратор' : 'шашлычник'));
@@ -96,7 +102,7 @@ function authUser(req) {
   const s = t && db.sessions[t];
   if (!s || s.exp < Date.now()) return null;
   const u = db.users[s.login];
-  return u ? { login: s.login, name: u.name, role: u.role } : null;
+  return u ? { login: s.login, name: u.name, role: u.role, owner: !!u.owner } : null;
 }
 
 function state(user) {
@@ -143,7 +149,7 @@ async function api(req, res, u) {
     db.sessions[token] = { login, exp: now + SESSION_DAYS * 864e5 };
     save(false);
     const cookie = 'ts=' + token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + (isHttps(req) ? '; Secure' : '');
-    return send(res, 200, { state: state({ login, name: user.name, role: user.role }) }, { 'Set-Cookie': cookie });
+    return send(res, 200, { state: state({ login, name: user.name, role: user.role, owner: !!user.owner }) }, { 'Set-Cookie': cookie });
   }
 
   const me = authUser(req);
@@ -155,6 +161,7 @@ async function api(req, res, u) {
     res.setHeader('Set-Cookie', 'ts=' + tok + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400 + (isHttps(req) ? '; Secure' : ''));
   }
   const admin = me.role === 'admin';
+  const owner = !!me.owner;
   const ok = () => send(res, 200, { state: state(me) });
 
   if (p === '/api/logout' && m === 'POST') {
@@ -209,27 +216,30 @@ async function api(req, res, u) {
 
   // работники (только администратор)
   if (p === '/api/users' && m === 'GET') {
-    if (!admin) return send(res, 403, { error: 'Только для администратора' });
-    return send(res, 200, { users: Object.entries(db.users).map(([login, x]) => ({ login, name: x.name, role: x.role })) });
+    if (!owner) return send(res, 403, { error: 'Только для администратора' });
+    return send(res, 200, { users: Object.entries(db.users).map(([login, x]) => ({ login, name: x.name, role: x.role, owner: !!x.owner })) });
   }
   if (p === '/api/users' && m === 'POST') {
-    if (!admin) return send(res, 403, { error: 'Только для администратора' });
+    if (!owner) return send(res, 403, { error: 'Только для администратора' });
     const login = cleanLogin(b.login), pass = String(b.password || ''), role = b.role === 'admin' ? 'admin' : 'worker';
     const name = String(b.name || '').trim().slice(0, 60) || login;
     if (!validLogin(login)) return send(res, 400, { error: 'Логин: 2–32 символа, латинские буквы, цифры, . _ -' });
     const ex = db.users[login];
+    if (ex && ex.owner && login !== me.login) return send(res, 400, { error: 'Главного администратора изменить нельзя' });
+    const keepOwner = ex && ex.owner;
     if (!ex && pass.length < 6) return send(res, 400, { error: 'Пароль — минимум 6 символов' });
     if (pass && pass.length < 6) return send(res, 400, { error: 'Пароль — минимум 6 символов' });
     if (ex && ex.role === 'admin' && role !== 'admin' && Object.values(db.users).filter(x => x.role === 'admin').length < 2)
       return send(res, 400, { error: 'Должен остаться хотя бы один администратор' });
-    db.users[login] = { name, role, ...(pass ? hashPass(pass) : { salt: ex.salt, hash: ex.hash }) };
+    db.users[login] = { name, role: keepOwner ? 'admin' : role, ...(pass ? hashPass(pass) : { salt: ex.salt, hash: ex.hash }), ...(keepOwner ? { owner: true } : {}) };
     if (pass || (ex && ex.role !== role)) for (const [t, s] of Object.entries(db.sessions)) if (s.login === login && login !== me.login) delete db.sessions[t];
     save(false);
     return send(res, 200, { ok: true });
   }
   mm = p.match(/^\/api\/users\/([a-z0-9._-]+)$/);
   if (mm && m === 'DELETE') {
-    if (!admin) return send(res, 403, { error: 'Только для администратора' });
+    if (!owner) return send(res, 403, { error: 'Только главный администратор управляет работниками' });
+    if (db.users[mm[1]] && db.users[mm[1]].owner) return send(res, 400, { error: 'Главного администратора удалить нельзя' });
     if (mm[1] === me.login) return send(res, 400, { error: 'Нельзя удалить самого себя' });
     delete db.users[mm[1]];
     for (const [t, s] of Object.entries(db.sessions)) if (s.login === mm[1]) delete db.sessions[t];

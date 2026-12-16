@@ -59,7 +59,7 @@ nav a[aria-current=page]{color:#fff;border-color:var(--em)}
     <a href="#orders" data-v="orders">Заказы</a>
     <a href="#report" data-v="report">Отчёт</a>
     <a href="#prices" data-v="prices" data-admin>Цены</a>
-    <a href="#people" data-v="people" data-admin>Работники</a>
+    <a href="#people" data-v="people" data-owner>Работники</a>
   </nav>
 </header>
 
@@ -184,7 +184,7 @@ button.gv{background:var(--ok);color:#fff}
     <input type="text" id="uname" placeholder="Имя, например «Азиз»" autocomplete="off" maxlength="60" required>
     <input type="text" id="ulogin" placeholder="Логин латиницей, например aziz" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     <input type="text" id="upass" placeholder="Пароль, минимум 6 символов" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false">
-    <select id="urole"><option value="worker">Шашлычник: заказы и отчёт</option><option value="admin">Администратор: всё, включая цены и работников</option></select>
+    <select id="urole"><option value="worker">Шашлычник: заказы и отчёт</option><option value="admin">Администратор: заказы, отчёт и цены</option></select>
     <div class="row2"><button class="primary" id="usave">Добавить</button><button type="button" class="ghost" id="ucancel" hidden>Отмена</button></div>
     <p class="hint" id="uhint">Сообщите работнику логин и пароль — войти смогут только те, кто есть в этом списке.</p>
   </form>
@@ -254,6 +254,7 @@ $('#logout').onclick=async()=>{try{await call('POST','/api/logout')}catch(e){}S=
 /* ---- вкладки ---- */
 const views=['orders','report','prices','people'];
 function isAdmin(){return S&&S.me&&S.me.role==='admin'}
+function isOwner(){return !!(S&&S.me&&S.me.owner)}
 function show(){
  $('#v-wait').hidden=true;
  if(!S)setTimeout(()=>{const f=$('#llogin').value?$('#lpass'):$('#llogin');try{f.focus()}catch(e){}},50);
@@ -262,12 +263,13 @@ function show(){
  if(!inn){views.forEach(x=>$('#v-'+x).hidden=true);return}
  $('#whoName').textContent=S.me.name;
  document.querySelectorAll('[data-admin]').forEach(a=>a.hidden=!isAdmin());
+ document.querySelectorAll('[data-owner]').forEach(a=>a.hidden=!isOwner());
  route();
 }
 function route(){
  if(!S)return;
  let v=location.hash.slice(1);
- if(!views.includes(v)||(['prices','people'].includes(v)&&!isAdmin()))v='orders';
+ if(!views.includes(v)||(v==='prices'&&!isAdmin())||(v==='people'&&!isOwner()))v='orders';
  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(v==='report')loadReport();
@@ -399,7 +401,7 @@ function renderTypes(){
 /* ---- работники ---- */
 let users=[],editU=null,confirmU=null;
 async function loadUsers(){try{users=(await call('GET','/api/users')).users;renderUsers()}catch(e){}}
-function resetU(){editU=null;$('#uform').reset();$('#ulogin').disabled=false;$('#utitle').textContent='Новый работник';$('#usave').textContent='Добавить';$('#ucancel').hidden=true;$('#upass').placeholder='Пароль, минимум 6 символов'}
+function resetU(){editU=null;$('#uform').reset();$('#ulogin').disabled=false;$('#urole').disabled=false;$('#utitle').textContent='Новый работник';$('#usave').textContent='Добавить';$('#ucancel').hidden=true;$('#upass').placeholder='Пароль, минимум 6 символов'}
 $('#ucancel').onclick=resetU;
 $('#uform').onsubmit=async e=>{
  e.preventDefault();
@@ -410,11 +412,11 @@ $('#uform').onsubmit=async e=>{
 $('#ulist').onclick=async e=>{
  const b=e.target.closest('[data-a]');if(!b)return;
  const login=b.closest('[data-id]').dataset.id,u=users.find(x=>x.login===login);if(!u)return;
- if(b.dataset.a==='edit'){editU=login;$('#uname').value=u.name;$('#ulogin').value=login;$('#ulogin').disabled=true;$('#upass').value='';$('#upass').placeholder='Новый пароль (пусто — не менять)';$('#urole').value=u.role;$('#utitle').textContent='Изменить: '+u.name;$('#usave').textContent='Сохранить';$('#ucancel').hidden=false;window.scrollTo(0,0)}
+ if(b.dataset.a==='edit'){editU=login;$('#uname').value=u.name;$('#ulogin').value=login;$('#ulogin').disabled=true;$('#upass').value='';$('#upass').placeholder='Новый пароль (пусто — не менять)';$('#urole').value=u.role;$('#urole').disabled=!!u.owner;$('#utitle').textContent='Изменить: '+u.name;$('#usave').textContent='Сохранить';$('#ucancel').hidden=false;window.scrollTo(0,0)}
  if(b.dataset.a==='del'){if(confirmU!==login){confirmU=login;renderUsers();return}confirmU=null;try{await call('DELETE','/api/users/'+encodeURIComponent(login));toast('Доступ закрыт: '+u.name);loadUsers()}catch(e){}}
 };
 function renderUsers(){
- $('#ulist').innerHTML=users.map(u=>`<li class="tp" data-id="${esc(u.login)}"><b>${esc(u.name)}</b><span>${esc(u.login)} · ${u.role==='admin'?'администратор':'шашлычник'}</span><div class="acts"><button class="ghost" data-a="edit">Изменить</button>${u.login===S.me.login?'':`<button class="ghost del" data-a="del">${confirmU===u.login?'Точно?':'Удалить'}</button>`}</div></li>`).join('');
+ $('#ulist').innerHTML=users.map(u=>`<li class="tp" data-id="${esc(u.login)}"><b>${esc(u.name)}</b><span>${esc(u.login)} · ${u.owner?'главный администратор':u.role==='admin'?'администратор':'шашлычник'}</span><div class="acts">${u.owner&&u.login!==S.me.login?'':'<button class="ghost" data-a="edit">Изменить</button>'}${u.login===S.me.login||u.owner?'':`<button class="ghost del" data-a="del">${confirmU===u.login?'Точно?':'Удалить'}</button>`}</div></li>`).join('');
 }
 
 /* ---- общее ---- */
