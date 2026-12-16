@@ -18,13 +18,10 @@ cd ~/shashlik && git pull && sudo bash install.sh
 
 Обновление ничего не спрашивает. Сбросить пароль администратора: `sudo bash install.sh --admin`, сменить домен: `sudo bash install.sh --domain`.
 
-```
-```
-
 Заказы и настройки при обновлении сохраняются. Они лежат в `/opt/topspin/data`, там же ежедневные резервные копии за 30 дней.
 
 ## Полезное
 
 - Журнал: `journalctl -u topspin -n 50`
 - Перезапуск: `systemctl restart topspin`
-- Забыли пароль администратора: снова запустите `sudo bash install.sh` и ответьте `y` на вопрос про администратора.
+- Забыли пароль администратора: `sudo bash install.sh --admin`.
