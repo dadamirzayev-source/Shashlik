@@ -240,9 +240,10 @@ setInterval(poll,3000);
 document.addEventListener('visibilitychange',poll);
 
 /* ---- вход ---- */
+try{const l=localStorage.getItem('topspin-login');if(l)$('#llogin').value=l}catch(e){}
 $('#lform').onsubmit=async e=>{
  e.preventDefault();$('#lerr').textContent='';$('#lbtn').disabled=true;
- try{await call('POST','/api/login',{login:$('#llogin').value,password:$('#lpass').value});$('#lpass').value='';location.hash='#orders';route()}
+ try{await call('POST','/api/login',{login:$('#llogin').value,password:$('#lpass').value});try{localStorage.setItem('topspin-login',$('#llogin').value.trim())}catch(e){}$('#lpass').value='';location.hash='#orders';route()}
  catch(err){$('#lerr').textContent=err.message==='auth'?'':err.message||'Ошибка входа'}
  $('#lbtn').disabled=false;
 };
@@ -253,6 +254,7 @@ const views=['orders','report','prices','people'];
 function isAdmin(){return S&&S.me&&S.me.role==='admin'}
 function show(){
  $('#v-wait').hidden=true;
+ if(!S)setTimeout(()=>{const f=$('#llogin').value?$('#lpass'):$('#llogin');try{f.focus()}catch(e){}},50);
  const inn=!!S;
  $('#v-login').hidden=inn;$('#nav').hidden=!inn;$('#who').hidden=!inn;
  if(!inn){views.forEach(x=>$('#v-'+x).hidden=true);return}
