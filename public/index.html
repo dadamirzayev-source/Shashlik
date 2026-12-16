@@ -353,6 +353,7 @@ function route(){
  if(!views.includes(v)||(v==='prices'&&!isAdmin())||(v==='people'&&!isOwner()))v='orders';
  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
  if(v!=='orders')closeSheet();
+ $('#foot').hidden=v==='orders';
  document.body.classList.toggle('withbar',v==='orders');
  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(v==='report')loadReport();
