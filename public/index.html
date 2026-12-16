@@ -78,16 +78,16 @@ nav a[aria-current=page]{color:#fff;border-color:var(--em)}
 <p id="v-wait" class="empty" style="text-align:center;margin-top:40px">Загрузка…</p>
 
 <style>
-.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}
-.pick{background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;min-height:62px}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px}
+.pick{background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:7px 10px;text-align:left;min-height:50px;line-height:1.25}
 .pick b{display:block;font-weight:500;overflow-wrap:anywhere}
 .pick small{color:var(--mut);font-size:14px}
 .pick[aria-pressed=true]{border-color:var(--em);background:var(--emk)}
-.qtyrow{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
-.step{width:56px;height:56px;border-radius:14px;background:var(--bg);border:2px solid var(--line);font-size:28px;font-weight:500;line-height:1}
-#qty{font-size:38px;font-weight:700;min-width:64px;text-align:center}
+.qtyrow{display:flex;align-items:center;gap:6px;margin-top:10px}
+.step{width:46px;height:46px;flex:none;border-radius:12px;background:var(--bg);border:2px solid var(--line);font-size:28px;font-weight:500;line-height:1}
+#qty{font-size:32px;font-weight:700;min-width:44px;text-align:center}
 .quick{display:flex;gap:6px;margin-left:auto}
-.quick button{min-width:46px;height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:500}
+.quick button{min-width:42px;height:46px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-weight:500}
 .ord{display:grid;grid-template-columns:minmax(0,1fr) auto 32px auto auto;grid-template-areas:"nm q st sm gv";align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--emk);margin-bottom:8px}
 .ord.dn{background:var(--card)}
 .nm{grid-area:nm;cursor:pointer}
@@ -104,6 +104,9 @@ nav a[aria-current=page]{color:#fff;border-color:var(--em)}
 .gv{grid-area:gv;width:48px;height:48px;border-radius:50%;display:grid;place-items:center}
 button.gv{background:var(--ok);color:#fff}
 .more{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.addbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.addbar .primary{display:block;max-width:688px;margin:0 auto}
+body.bar #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
 @media(max-width:520px){.ord{grid-template-columns:minmax(0,1fr) auto 26px auto;grid-template-areas:"nm q st gv" "nm sm st gv";row-gap:0}.sm{font-size:13px;color:var(--mut)}}
 </style>
 <section id="v-orders" hidden>
@@ -114,11 +117,11 @@ button.gv{background:var(--ok);color:#fff}
       <button class="step" id="minus" aria-label="Меньше">−</button>
       <output id="qty" aria-live="polite">1</output>
       <button class="step" id="plus" aria-label="Больше">+</button>
-      <div class="quick" id="quick"><button>1</button><button>2</button><button>5</button><button>10</button></div>
+      <div class="quick" id="quick"><button>2</button><button>5</button><button>10</button></div>
     </div>
-    <input type="text" id="comment" placeholder="Комментарий: без лука, с собой…" autocomplete="off" enterkeyhint="done" maxlength="200">
-    <button class="primary" id="add" disabled>Добавить</button>
+    <input type="text" id="comment" placeholder="Комментарий: без лука, с собой…" style="margin-top:8px;padding:10px 12px" autocomplete="off" enterkeyhint="done" maxlength="200">
   </div>
+  <div class="addbar"><button class="primary" id="add" disabled>Добавить</button></div>
   <h2>Готовится <span id="nAct"></span></h2>
   <ul id="active"></ul>
   <h2>Выдано сегодня <span id="nDone"></span></h2>
@@ -271,6 +274,7 @@ function route(){
  let v=location.hash.slice(1);
  if(!views.includes(v)||(v==='prices'&&!isAdmin())||(v==='people'&&!isOwner()))v='orders';
  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
+ document.body.classList.toggle('bar',v==='orders');
  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(v==='report')loadReport();
  if(v==='people')loadUsers();
