@@ -114,6 +114,14 @@ nav.four a{flex-direction:column;gap:1px;font-size:12px;min-height:48px}nav.four
 .cm{position:relative;margin-top:8px}
 .cm svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--em)}
 .cm input{margin:0;padding:10px 12px 10px 44px;border-radius:14px;background:var(--card2)}
+.sheet{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;justify-content:flex-end}
+.sheetbg{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.sheetp{position:relative;max-height:94vh;overflow-y:auto;padding:0 8px calc(8px + env(safe-area-inset-bottom));animation:up .22s ease-out;width:100%;max-width:720px;margin:0 auto}
+@keyframes up{from{transform:translateY(40%);opacity:0}to{transform:none;opacity:1}}
+.sheetp .new{margin:0;background:#1b1411}
+.nh b{flex:1}
+.x{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--card2);border:1px solid var(--line);color:var(--mut)}
+body.lock{overflow:hidden}
 .addbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:linear-gradient(180deg,rgba(18,13,11,0),var(--bg) 30%);padding:18px 14px calc(10px + env(safe-area-inset-bottom))}
 .addbar .primary{max-width:692px;margin:0 auto}
 .addbar .primary small{font-weight:500;font-size:15px;opacity:.9}
@@ -137,25 +145,31 @@ button.gv{background:var(--okb);color:#fff;box-shadow:0 0 14px rgba(60,207,125,.
 @media(max-width:380px){.quick button{min-width:40px}.step{width:46px;height:46px}}
 </style>
 <section id="v-orders" hidden>
-  <div class="card new">
-    <svg class="i wm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v6a2 2 0 0 0 4 0V3M6 11v10M6 3v5"/><path d="M18 21V3c-2.2 0-4 2.3-4 6.5S15.8 14 18 14"/></svg>
-    <div class="nh"><span><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M12 6v12M6 12h12"/></svg></span>Новый заказ</div>
-    <div id="picks" class="picks"></div>
-    <div class="qtyrow">
-      <button class="step" id="minus" aria-label="Меньше">−</button>
-      <output id="qty" aria-live="polite">1</output>
-      <button class="step" id="plus" aria-label="Больше">+</button>
-      <span class="sep"></span>
-      <div class="quick" id="quick"><button>2</button><button>5</button><button>10</button></div>
-    </div>
-    <div class="cm"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg><input type="text" id="comment" placeholder="Комментарий: без лука, с собой…" autocomplete="off" enterkeyhint="done" maxlength="200"></div>
-  </div>
-  <div class="addbar"><button class="primary" id="add" disabled>Выберите вид шашлыка</button></div>
   <h2>Готовится <span id="nAct"></span></h2>
   <ul id="active"></ul>
   <h2>Выдано сегодня <span id="nDone"></span></h2>
   <ul id="done"></ul>
+  <div class="addbar"><button class="primary" id="open"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px;stroke-width:2.6"><path d="M12 5v14M5 12h14"/></svg>Новый заказ</button></div>
 </section>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetbg" id="sheetbg"></div>
+  <div class="sheetp" role="dialog" aria-modal="true" aria-labelledby="nhT">
+    <div class="card new">
+      <div class="nh"><span><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M12 6v12M6 12h12"/></svg></span><b id="nhT">Новый заказ</b><button class="x" id="close" aria-label="Закрыть"><svg class="i" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div id="picks" class="picks"></div>
+      <div class="qtyrow">
+        <button class="step" id="minus" aria-label="Меньше">−</button>
+        <output id="qty" aria-live="polite">1</output>
+        <button class="step" id="plus" aria-label="Больше">+</button>
+        <span class="sep"></span>
+        <div class="quick" id="quick"><button>2</button><button>5</button><button>10</button></div>
+      </div>
+      <div class="cm"><svg class="i" viewBox="0 0 24 24"><path d="M4 19V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H8z"/><path d="M8.5 9h7M8.5 12h4.5"/></svg><input type="text" id="comment" placeholder="Комментарий: без лука, с собой…" autocomplete="off" enterkeyhint="done" maxlength="200"></div>
+      <button class="primary" id="add" disabled>Выберите вид шашлыка</button>
+    </div>
+  </div>
+</div>
 
 <style>
 .rhead{display:flex;gap:10px;align-items:end;margin-top:16px}
@@ -326,7 +340,7 @@ function show(){
  $('#v-wait').hidden=true;
  const inn=!!S;
  $('#v-login').hidden=inn;$('#nav').hidden=!inn;$('#foot').hidden=!inn;
- if(!inn){views.forEach(x=>$('#v-'+x).hidden=true);document.body.classList.remove('bar');setTimeout(()=>{const f=$('#llogin').value?$('#lpass'):$('#llogin');try{f.focus()}catch(e){}},50);return}
+ if(!inn){views.forEach(x=>$('#v-'+x).hidden=true);closeSheet();document.body.classList.remove('bar');setTimeout(()=>{const f=$('#llogin').value?$('#lpass'):$('#llogin');try{f.focus()}catch(e){}},50);return}
  $('#whoName').textContent=S.me.name;
  document.querySelectorAll('[data-admin]').forEach(a=>a.hidden=!isAdmin());
  document.querySelectorAll('[data-owner]').forEach(a=>a.hidden=!isOwner());
@@ -338,6 +352,7 @@ function route(){
  let v=location.hash.slice(1);
  if(!views.includes(v)||(v==='prices'&&!isAdmin())||(v==='people'&&!isOwner()))v='orders';
  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
+ if(v!=='orders')closeSheet();
  document.body.classList.toggle('bar',v==='orders');
  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(v==='report')loadReport();
@@ -357,6 +372,10 @@ function updAdd(){
  $('#add').disabled=!t||busy;
  $('#add').innerHTML=t?IC.cart+'Добавить в заказ <small>'+money(t.price*qty)+'</small>':'Выберите вид шашлыка';
 }
+function openSheet(){$('#sheet').hidden=false;document.body.classList.add('lock');renderPicks()}
+function closeSheet(){$('#sheet').hidden=true;document.body.classList.remove('lock')}
+$('#open').onclick=openSheet;$('#close').onclick=closeSheet;$('#sheetbg').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 $('#minus').onclick=()=>setQty(qty-1);
 $('#plus').onclick=()=>setQty(qty+1);
 $('#quick').onclick=e=>{const b=e.target.closest('button');if(b)setQty(+b.textContent)};
@@ -368,7 +387,7 @@ $('#add').onclick=async()=>{
  try{
   const j=await call('POST','/api/orders',{typeId:sel,qty,comment:$('#comment').value.trim()});
   toast('Добавлено: '+t.name+' × '+qty,()=>call('DELETE','/api/orders/'+j.id).catch(()=>{}));
-  $('#comment').value='';setQty(1);
+  $('#comment').value='';setQty(1);closeSheet();
  }catch(e){}
  busy=false;updAdd();
 };
