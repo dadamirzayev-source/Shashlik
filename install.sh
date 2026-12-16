@@ -51,11 +51,20 @@ echo
 echo "Если у вас есть домен, направленный на этот сервер (A-запись), введите его — будет HTTPS."
 read -rp "Домен (например topspin.mysite.uz), Enter — без домена: " DOMAIN
 
+# свободный порт: если нужный занят другой программой, берём следующий
+port_busy() { ss -ltnH "( sport = :$1 )" 2>/dev/null | grep -q . ; }
+free_port() {
+  local p=$1
+  systemctl stop topspin 2>/dev/null || true
+  while port_busy "$p"; do p=$((p+1)); done
+  echo "$p"
+}
 if [ -n "$DOMAIN" ]; then
-  HOST=127.0.0.1; LPORT=$PORT
+  HOST=127.0.0.1; LPORT=$(free_port 3000); PORT=$LPORT
 else
-  HOST=0.0.0.0; LPORT=8080
+  HOST=0.0.0.0; LPORT=$(free_port 8080)
 fi
+echo "--- Порт приложения: $LPORT"
 
 cat > /etc/systemd/system/topspin.service <<EOF
 [Unit]
@@ -108,17 +117,18 @@ EOF
   if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow 80/tcp; ufw allow 443/tcp; fi
   URL="https://$DOMAIN"
 else
-  if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow 8080/tcp; fi
+  if command -v ufw >/dev/null && ufw status | grep -q active; then ufw allow "$LPORT"/tcp; fi
   IP="$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')"
-  URL="http://$IP:8080"
+  URL="http://$IP:$LPORT"
 fi
 
-sleep 1
+sleep 3
 if systemctl is-active --quiet topspin; then
   echo
   echo "=== Готово! Откройте на iPhone в Safari: $URL"
   echo "Затем «Поделиться» → «На экран „Домой“» — появится значок Topspin."
 else
-  echo "Сервис не запустился. Журнал: journalctl -u topspin -n 50"
+  echo "Сервис не запустился. Последние строки журнала:"
+  journalctl -u topspin -n 25 --no-pager
   exit 1
 fi
