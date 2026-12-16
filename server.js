@@ -85,10 +85,10 @@ function send(res, code, obj, extra = {}) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SEC, ...extra });
   res.end(JSON.stringify(obj));
 }
-function readBody(req) {
+function readBody(req, max = 16384) {
   return new Promise((ok, fail) => {
     let size = 0; const chunks = [];
-    req.on('data', c => { size += c.length; if (size > 16384) { fail(new Error('big')); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { size += c.length; if (size > max) { fail(new Error('big')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : {}); } catch (e) { fail(e); } });
     req.on('error', fail);
   });
@@ -134,7 +134,7 @@ async function api(req, res, u) {
   }
   let b = {};
   if (m === 'POST' || m === 'DELETE') {
-    try { b = await readBody(req); } catch (e) { return send(res, 400, { error: 'Неверный запрос' }); }
+    try { b = await readBody(req, p === '/api/types' ? 400000 : 16384); } catch (e) { return send(res, 400, { error: 'Неверный запрос' }); }
   }
 
   if (p === '/api/login' && m === 'POST') {
@@ -204,8 +204,12 @@ async function api(req, res, u) {
     if (!admin) return send(res, 403, { error: 'Только для администратора' });
     const name = String(b.name || '').trim().slice(0, 60), price = Math.round(+b.price);
     if (!name || !(price > 0 && price < 1e9)) return send(res, 400, { error: 'Укажите название и цену' });
+    const desc = String(b.desc || '').trim().slice(0, 40);
+    const icon = ['fire', 'leaf', 'sweet', 'chicken'].includes(b.icon) ? b.icon : '';
+    let photo = String(b.photo || '');
+    if (!(photo === '' || photo === 'kebab' || photo === 'wings' || (photo.length < 300000 && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(photo)))) photo = '';
     const id = b.id && db.types[b.id] ? b.id : uid();
-    db.types[id] = { name, price, created: db.types[id] ? db.types[id].created : Date.now() };
+    db.types[id] = { name, price, desc, icon, photo, created: db.types[id] ? db.types[id].created : Date.now() };
     save(); return ok();
   }
   mm = p.match(/^\/api\/types\/([\w-]+)$/);
@@ -258,7 +262,10 @@ const STATIC = {
   '/icon-192.png': ['icon-192.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
   '/apple-touch-icon.png': ['icon-180.png', 'image/png'],
-  '/favicon.ico': ['icon-192.png', 'image/png']
+  '/favicon.ico': ['icon-192.png', 'image/png'],
+  '/img/head.jpg': ['img/head.jpg', 'image/jpeg'],
+  '/img/kebab.jpg': ['img/kebab.jpg', 'image/jpeg'],
+  '/img/wings.jpg': ['img/wings.jpg', 'image/jpeg']
 };
 function serveStatic(req, res, p) {
   const f = STATIC[p];

@@ -28,7 +28,7 @@ NODE="$(command -v node)"
 id topspin >/dev/null 2>&1 || useradd --system --home-dir "$DIR" --shell /usr/sbin/nologin topspin
 mkdir -p "$DIR/data" "$DIR/public"
 cp "$SRC/server.js" "$DIR/"
-cp "$SRC"/public/* "$DIR/public/"
+cp -r "$SRC"/public/. "$DIR/public/"
 chown -R topspin:topspin "$DIR/data"
 chmod 700 "$DIR/data"
 
